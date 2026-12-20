@@ -1,5 +1,6 @@
 import pool from '../../utils/pool'
 import { RequestUser, ServerSideUser } from '../types/types';
+import { assertSafeClient } from '../utils/clients';
 
 export default class User {
   id: string;
@@ -16,7 +17,7 @@ export default class User {
 
   static async insert(user: RequestUser, client: String): Promise<User> {
     const { rows } = await pool.query(
-      `INSERT INTO ${client}_users (email, password_hash, first_name)
+      `INSERT INTO ${assertSafeClient(client)}_users (email, password_hash, first_name)
       VALUES ($1, $2, $3)
       RETURNING *
       `,
@@ -27,7 +28,7 @@ export default class User {
 
   static async findByEmail(email: string, client: String): Promise<User | null> {
     const { rows } = await pool.query(
-      `SELECT * FROM ${client}_users WHERE email=$1`,
+      `SELECT * FROM ${assertSafeClient(client)}_users WHERE email=$1`,
       [email]
     );
 

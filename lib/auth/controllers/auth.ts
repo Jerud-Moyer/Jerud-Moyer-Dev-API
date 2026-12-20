@@ -5,6 +5,7 @@ import { Response } from 'express-serve-static-core';
 import { AuthRequest } from '../types/types';
 import User from '../models/User';
 import userService from '../services/user-service';
+import { requireKnownClient, requireOpenSignup } from '../utils/clients';
 
 const setSessionCookie = (res: Response, user: User) => {
   const token = UserService.authToken(user);
@@ -17,7 +18,7 @@ const setSessionCookie = (res: Response, user: User) => {
 };
 
 export default Router()
-  .post('/signup', (req: Request, res, next) => {
+  .post('/signup', requireKnownClient, requireOpenSignup, (req: Request, res, next) => {
     const client: string = req.body.client
     const cookiePlease: Boolean = req.body.cookiePlease || false
 
@@ -40,7 +41,7 @@ export default Router()
       .catch(next);
   })
   
-  .post('/login', (req: Request, res, next) => {
+  .post('/login', requireKnownClient, (req: Request, res, next) => {
     const client: string = req.body.client
     const cookiePlease: Boolean = req.body.cookiePlease || false
 
