@@ -6,6 +6,7 @@ import { AuthRequest } from '../types/types';
 import User from '../models/User';
 import userService from '../services/user-service';
 import { requireKnownClient, requireOpenSignup } from '../utils/clients';
+import { authErrorHandler } from '../utils/errors';
 
 const setSessionCookie = (res: Response, user: User, client: string) => {
   const token = UserService.authToken(user, client);
@@ -64,4 +65,6 @@ export default Router()
 
   .get('/verify:cookiePlease?', ensureAuth, (req: AuthRequest, res) => {
     res.send(req.verification);
-  });
+  })
+
+  .use(authErrorHandler);
