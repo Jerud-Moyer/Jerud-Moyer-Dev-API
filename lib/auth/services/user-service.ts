@@ -25,9 +25,11 @@ const authorize = async({ email, password }: RequestUser, client: string) => {
   return user;
 };
 
-const authToken = (user: User) => {
+// `client` is stored in the payload so a token issued for one app can be
+// rejected by another (see verifyToken and each app's own check).
+const authToken = (user: User, client: string) => {
   const token = jwt.sign({
-    payload: user.toJSON()
+    payload: { ...user.toJSON(), client }
   }, process.env.APP_SECRET as string, {
     expiresIn: '24h'
   });

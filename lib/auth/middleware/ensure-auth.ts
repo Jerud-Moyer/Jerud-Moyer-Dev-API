@@ -19,6 +19,15 @@ export default (req: AuthRequest, res: Response, next: NextFunction) => {
     session = breakoutToken(req.headers.authorization as string)
   }
   const verification = UserService.verifyToken(session);
+
+  // Optional app scoping: `?client=jmdev` rejects tokens issued for any other
+  // app, including older tokens issued before the client claim existed.
+  const expectedClient = req.query.client;
+  if(expectedClient !== undefined && verification?.client !== expectedClient) {
+    res.status(401).send({ message: 'Token not valid for this client' });
+    return;
+  }
+
   req.verification = verification;
   next();
 };

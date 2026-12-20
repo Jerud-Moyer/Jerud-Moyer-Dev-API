@@ -7,8 +7,8 @@ import User from '../models/User';
 import userService from '../services/user-service';
 import { requireKnownClient, requireOpenSignup } from '../utils/clients';
 
-const setSessionCookie = (res: Response, user: User) => {
-  const token = UserService.authToken(user);
+const setSessionCookie = (res: Response, user: User, client: string) => {
+  const token = UserService.authToken(user, client);
   res.cookie('session', token, {
     maxAge: 1000 * 60 * 60 * 24,
     secure: process.env.NODE_ENV === 'production',
@@ -27,10 +27,10 @@ export default Router()
       .then(user => {
         if(user) {
           if(cookiePlease) {
-            setSessionCookie(res, user);
+            setSessionCookie(res, user, client);
             res.send(user);
           } else {
-            const token = userService.authToken(user)
+            const token = userService.authToken(user, client)
             res.send({
               ...user.toJSON(),
               token
@@ -49,10 +49,10 @@ export default Router()
       .authorize(req.body, client)
       .then(user => {
         if(cookiePlease) {
-          setSessionCookie(res, user);
+          setSessionCookie(res, user, client);
           res.send(user);
         } else {
-          const token = userService.authToken(user)
+          const token = userService.authToken(user, client)
           res.send({
             ...user.toJSON(),
             token
