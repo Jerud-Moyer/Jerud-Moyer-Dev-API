@@ -8,7 +8,7 @@ import { NextFunction, Request, Response } from 'express';
 
 const CLIENT_NAME = /^[a-z][a-z0-9_]{0,40}$/;
 
-const parseList = (value?: string): Set<string> =>
+export const parseList = (value?: string): Set<string> =>
   new Set(
     (value || '')
       .split(',')
