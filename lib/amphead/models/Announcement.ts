@@ -51,6 +51,7 @@ export default class Announcement {
       `,
       [announcement.side, announcement.title, announcement.body, id]
     );
+    if(!rows[0]) return null;
     return new Announcement(rows[0]);
   }
 
@@ -59,6 +60,7 @@ export default class Announcement {
       'DELETE FROM amphead_announcements WHERE id=$1 RETURNING *',
       [id]
     );
+    if(!rows[0]) return null;
     return new Announcement(rows[0]);
   }
 };

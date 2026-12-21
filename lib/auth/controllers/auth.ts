@@ -5,9 +5,12 @@ import { Response } from 'express-serve-static-core';
 import { AuthRequest } from '../types/types';
 import User from '../models/User';
 import userService from '../services/user-service';
+import { requireKnownClient, requireOpenSignup } from '../utils/clients';
+import { authErrorHandler } from '../utils/errors';
+import { loginLimiter } from '../middleware/rate-limit';
 
-const setSessionCookie = (res: Response, user: User) => {
-  const token = UserService.authToken(user);
+const setSessionCookie = (res: Response, user: User, client: string) => {
+  const token = UserService.authToken(user, client);
   res.cookie('session', token, {
     maxAge: 1000 * 60 * 60 * 24,
     secure: process.env.NODE_ENV === 'production',
@@ -17,7 +20,7 @@ const setSessionCookie = (res: Response, user: User) => {
 };
 
 export default Router()
-  .post('/signup', (req: Request, res, next) => {
+  .post('/signup', requireKnownClient, requireOpenSignup, (req: Request, res, next) => {
     const client: string = req.body.client
     const cookiePlease: Boolean = req.body.cookiePlease || false
 
@@ -26,10 +29,10 @@ export default Router()
       .then(user => {
         if(user) {
           if(cookiePlease) {
-            setSessionCookie(res, user);
+            setSessionCookie(res, user, client);
             res.send(user);
           } else {
-            const token = userService.authToken(user)
+            const token = userService.authToken(user, client)
             res.send({
               ...user.toJSON(),
               token
@@ -40,7 +43,7 @@ export default Router()
       .catch(next);
   })
   
-  .post('/login', (req: Request, res, next) => {
+  .post('/login', loginLimiter, requireKnownClient, (req: Request, res, next) => {
     const client: string = req.body.client
     const cookiePlease: Boolean = req.body.cookiePlease || false
 
@@ -48,10 +51,10 @@ export default Router()
       .authorize(req.body, client)
       .then(user => {
         if(cookiePlease) {
-          setSessionCookie(res, user);
+          setSessionCookie(res, user, client);
           res.send(user);
         } else {
-          const token = userService.authToken(user)
+          const token = userService.authToken(user, client)
           res.send({
             ...user.toJSON(),
             token
@@ -63,4 +66,6 @@ export default Router()
 
   .get('/verify:cookiePlease?', ensureAuth, (req: AuthRequest, res) => {
     res.send(req.verification);
-  });
+  })
+
+  .use(authErrorHandler);

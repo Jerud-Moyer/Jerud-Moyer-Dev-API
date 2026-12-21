@@ -4,6 +4,14 @@ import deleteJpg from '../middleware/jpg-delete';
 import updatePublicId from '../middleware/image-name-update';
 import Artwork from'../models/Artwork';
 import ArtWorkService from'../services/artwork-service';
+import { requireClientAuth } from '../../auth/middleware/ensure-auth';
+import { authErrorHandler } from '../../auth/utils/errors';
+
+// Reads are public (the portfolio site); writes need an eskart login. Auth runs
+// before the upload/delete middleware so unauthenticated requests never touch
+// image storage. Eskart sends bearer tokens, so ESKART_ORIGINS can stay unset
+// (which keeps cookie-authenticated writes refused).
+const requireEskartAuth = requireClientAuth('eskart', 'ESKART_ORIGINS');
 
 export default Router()
   .get('/', (req, res, next) => {
@@ -13,7 +21,7 @@ export default Router()
       .catch(next);
   })
 
-  .put('/featured', (req, res, next) => {
+  .put('/featured', requireEskartAuth, (req, res, next) => {
 
     const updatedFeatured = ArtWorkService.updateFeatured(req.body.featureUpdateImages);
     res.send({
@@ -21,14 +29,14 @@ export default Router()
     })
   })
 
-  .post('/', imageUpload, (req, res) => {
+  .post('/', requireEskartAuth, imageUpload, (req, res) => {
     const imageData = req.body.imageData;
     Artwork.insert(imageData)
       .then(val => res.send(val))
       .catch(err => console.log(`insert err => ${err}`));
   })
 
-  .put('/:id', updatePublicId, (req, res) => {
+  .put('/:id', requireEskartAuth, updatePublicId, (req, res) => {
 
     const imageInfo = req.body.data.image;
     const id = Number(req.params.id);
@@ -37,9 +45,11 @@ export default Router()
       .catch(err => console.log(err));
   })
 
-  .delete('/', deleteJpg,  (req, res) => {
+  .delete('/', requireEskartAuth, deleteJpg,  (req, res) => {
 
     ArtWorkService.deleteArtWorks(req.body.images)
       .then(deletedImages => res.send(deletedImages))
       .catch(err => console.log(err));
-  });
+  })
+
+  .use(authErrorHandler);

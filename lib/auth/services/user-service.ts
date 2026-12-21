@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import User from '../models/User';
 import { RequestUser } from '../types/types';
+import { unauthorized } from '../utils/errors';
 
 const signup = async({  email, password, firstName }: RequestUser, client: String) => {
   if(password) {
@@ -17,17 +18,19 @@ const signup = async({  email, password, firstName }: RequestUser, client: Strin
 
 const authorize = async({ email, password }: RequestUser, client: string) => {
   const user = await User.findByEmail(email, client);
-  if(!user || !user.passwordHash || !password) throw new Error('Invalid user/password');
+  if(!user || !user.passwordHash || !password) throw unauthorized('Invalid email or password');
 
   const validPassword = await bcrypt.compare(password, user.passwordHash);
-  if(!validPassword) throw new Error('Invalid user/password');
+  if(!validPassword) throw unauthorized('Invalid email or password');
 
   return user;
 };
 
-const authToken = (user: User) => {
+// `client` is stored in the payload so a token issued for one app can be
+// rejected by another (see verifyToken and each app's own check).
+const authToken = (user: User, client: string) => {
   const token = jwt.sign({
-    payload: user.toJSON()
+    payload: { ...user.toJSON(), client }
   }, process.env.APP_SECRET as string, {
     expiresIn: '24h'
   });
