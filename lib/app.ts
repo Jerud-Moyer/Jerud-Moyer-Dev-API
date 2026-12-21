@@ -14,6 +14,10 @@ import trekDexController from './trekdex/controllers/main'
 
 export const app: Express = express()
 
+// On Heroku every request comes through one router hop; trusting it makes
+// req.ip the real client IP (needed for per-IP rate limiting on /login).
+if(process.env.NODE_ENV === 'production') app.set('trust proxy', 1)
+
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({

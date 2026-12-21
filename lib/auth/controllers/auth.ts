@@ -7,6 +7,7 @@ import User from '../models/User';
 import userService from '../services/user-service';
 import { requireKnownClient, requireOpenSignup } from '../utils/clients';
 import { authErrorHandler } from '../utils/errors';
+import { loginLimiter } from '../middleware/rate-limit';
 
 const setSessionCookie = (res: Response, user: User, client: string) => {
   const token = UserService.authToken(user, client);
@@ -42,7 +43,7 @@ export default Router()
       .catch(next);
   })
   
-  .post('/login', requireKnownClient, (req: Request, res, next) => {
+  .post('/login', loginLimiter, requireKnownClient, (req: Request, res, next) => {
     const client: string = req.body.client
     const cookiePlease: Boolean = req.body.cookiePlease || false
 
